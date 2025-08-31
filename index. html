@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semak Arah Kiblat</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      flex-direction: column;
+      background: #f9f9f9;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+    }
+
+    #status {
+      margin-bottom: 20px;
+      color: #555;
+    }
+
+    .compass {
+      width: 200px;
+      height: 200px;
+      position: relative;
+    }
+
+    .arrow {
+      width: 0;
+      height: 0;
+      border: 60px solid transparent;
+      border-bottom: 100px solid #2c3e50;
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%) rotate(0deg);
+      transform-origin: bottom center;
+      transition: transform 0.5s ease;
+    }
+  </style>
+</head>
+<body>
+  <h1>Arah Kiblat</h1>
+  <div id="status">Mengesan lokasi anda…</div>
+  <div class="compass">
+    <div class="arrow" id="arrow"></div>
+  </div>
+
+  <script>
+    const kaabahLat = 21.4225;
+    const kaabahLng = 39.8262;
+    const status = document.getElementById('status');
+    const arrow = document.getElementById('arrow');
+
+    // Fungsi kira bearing
+    function calculateBearing(lat1, lon1, lat2, lon2) {
+      const toRad = deg => deg * Math.PI / 180;
+      const toDeg = rad => rad * 180 / Math.PI;
+
+      const dLon = toRad(lon2 - lon1);
+      const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+                Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+      let brng = Math.atan2(y, x);
+      brng = toDeg(brng);
+      return (brng + 360) % 360;
+    }
+
+    function updateDirection(userLat, userLng) {
+      const bearingToKaabah = calculateBearing(userLat, userLng, kaabahLat, kaabahLng);
+      window.addEventListener('deviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', function(event) {
+        let deviceAlpha = event.alpha;
+
+        if (typeof deviceAlpha === 'undefined') {
+          status.textContent = "Peranti tidak menyokong sensor arah.";
+          return;
+        }
+
+        const direction = (bearingToKaabah - deviceAlpha + 360) % 360;
+        arrow.style.transform = `translateX(-50%) rotate(${direction}deg)`;
+        status.textContent = `Arah kiblat dari lokasi anda.`;
+      }, true);
+    }
+
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          updateDirection(lat, lng);
+        }, error => {
+          status.textContent = "Gagal mengesan lokasi.";
+        });
+      } else {
+        status.textContent = "Geolokasi tidak disokong oleh pelayar anda.";
+      }
+    }
+
+    getLocation();
+  </script>
+</body>
+</html>
